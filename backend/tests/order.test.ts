@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, test } from "vitest";
 import app from "../app";
 import { OrderStatus } from "../models/OrderStatus";
 import { authHeader, createCategory, productData, setupTestDb } from "./helpers";
+import { StatusCodes } from "http-status-codes";
 
 setupTestDb();
 
@@ -18,7 +19,7 @@ let client: Record<string, string>;
 
 const createProduct = async (category: string, name: string, price: number) => {
     const res = await request(app).post("/api/products").set(employee).send(productData(category, { name, price }));
-    expect(res.status).toBe(201);
+    expect(res.status).toBe(StatusCodes.CREATED);
     return res.body.product._id as string;
 };
 
@@ -45,7 +46,7 @@ const createOrder = async () => {
                 { product: laptop, quantity: 1 },
             ],
         });
-    expect(res.status).toBe(201);
+    expect(res.status).toBe(StatusCodes.CREATED);
     return res.body.order;
 };
 
@@ -61,7 +62,7 @@ describe("POST /api/orders", () => {
                 ],
             });
 
-        expect(res.status).toBe(201);
+        expect(res.status).toBe(StatusCodes.CREATED);
         expect(res.body.message).toBe("Pomyślnie utworzono zamówienie");
         expect(res.body.order).toMatchObject({
             ...customer,
@@ -74,7 +75,7 @@ describe("POST /api/orders", () => {
         });
 
         const get = await request(app).get(`/api/orders/${res.body.order._id}`).set(client);
-        expect(get.status).toBe(200);
+        expect(get.status).toBe(StatusCodes.OK);
         expect(get.body.items).toHaveLength(2);
     });
 
@@ -91,10 +92,10 @@ describe("POST /api/orders", () => {
                 ],
             });
 
-        expect(res.status).toBe(404);
+        expect(res.status).toBe(StatusCodes.NOT_FOUND);
         expect(res.headers["content-type"]).toContain("application/problem+json");
         expect(res.body).toMatchObject({
-            status: 404,
+            status: StatusCodes.NOT_FOUND,
             type: "/problems/not-found",
             detail: "Co najmniej jeden z produktów nie istnieje w bazie danych.",
         });
@@ -112,9 +113,9 @@ describe("PATCH /api/orders/:id/status", () => {
             .patch(`/api/orders/${order._id}/status`).set(employee)
             .send({ status: "ZREALIZOWANE" });
 
-        expect(res.status).toBe(409);
+        expect(res.status).toBe(StatusCodes.CONFLICT);
         expect(res.body).toMatchObject({
-            status: 409,
+            status: StatusCodes.CONFLICT,
             type: "/problems/invalid-status-transition",
             detail: "Nie można zmienić statusu z NIEZATWIERDZONE na ZREALIZOWANE.",
         });
@@ -129,14 +130,14 @@ describe("PATCH /api/orders/:id/status", () => {
         const cancel = await request(app)
             .patch(`/api/orders/${order._id}/status`).set(employee)
             .send({ status: "ANULOWANE" });
-        expect(cancel.status).toBe(200);
+        expect(cancel.status).toBe(StatusCodes.OK);
         expect(cancel.body.order.status).toBe(await statusId("ANULOWANE"));
 
         const res = await request(app)
             .patch(`/api/orders/${order._id}/status`).set(employee)
             .send({ status: "ZATWIERDZONE" });
 
-        expect(res.status).toBe(409);
+        expect(res.status).toBe(StatusCodes.CONFLICT);
         expect(res.body.detail).toBe("Nie można zmienić statusu z ANULOWANE na ZATWIERDZONE.");
     });
 });
@@ -146,12 +147,12 @@ describe("Zmiana ceny produktu", () => {
         const order = await createOrder();
 
         const update = await request(app).patch(`/api/products/${phone}`).set(employee).send({ price: 1999.99 });
-        expect(update.status).toBe(200);
+        expect(update.status).toBe(StatusCodes.OK);
         expect(update.body.product.price).toBe(1999.99);
 
         const get = await request(app).get(`/api/orders/${order._id}`).set(employee);
 
-        expect(get.status).toBe(200);
+        expect(get.status).toBe(StatusCodes.OK);
         expect(get.body.items).toEqual([
             { product: phone, quantity: 2, unitPrice: 3499.99 },
             { product: laptop, quantity: 1, unitPrice: 8999 },

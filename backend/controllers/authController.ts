@@ -5,6 +5,7 @@ import type { IRole } from "../models/Role";
 import { LoginType } from "../types/Auth";
 import { ApiError } from "../utils/ApiError";
 import { signToken, TOKEN_TTL_SECONDS } from "../utils/jwt";
+import { StatusCodes } from "http-status-codes";
 
 const DUMMY_HASH = bcrypt.hashSync("dummy-password", 10);
 
@@ -29,7 +30,7 @@ export const Login = async (req: Request, res: Response) => {
 
     const token = signToken({ sub: user.id, login: user.login, role: user.role.name });
 
-    return res.status(200).json({
+    return res.status(StatusCodes.OK).json({
         accessToken: token,
         tokenType: "Bearer",
         expiresIn: TOKEN_TTL_SECONDS,

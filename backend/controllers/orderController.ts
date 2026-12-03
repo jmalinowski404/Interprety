@@ -5,6 +5,7 @@ import { OrderStatus } from "../models/OrderStatus";
 import { Product } from "../models/Product";
 import { OrderType, OrderStatusChangeType } from "../types/Order";
 import { ApiError } from "../utils/ApiError";
+import { StatusCodes } from "http-status-codes";
 
 const allowedTransitions: Record<string, string[]> = {
     "NIEZATWIERDZONE": ["ZATWIERDZONE", "ANULOWANE"],
@@ -40,7 +41,7 @@ export const GetOrders = async (req: Request, res: Response) => {
 
     const result = await Order.find(filter);
 
-    return res.status(200).json(result);
+    return res.status(StatusCodes.OK).json(result);
 }
 
 export const GetOrderById = async (req: Request, res: Response) => {
@@ -60,7 +61,7 @@ export const GetOrderById = async (req: Request, res: Response) => {
         throw ApiError.forbidden("Brak dostępu do zamówienia innego użytkownika.");
     }
 
-    return res.status(200).json(order);
+    return res.status(StatusCodes.OK).json(order);
 }
 
 export const CreateOrder = async (req: Request, res: Response) => {
@@ -109,7 +110,7 @@ export const CreateOrder = async (req: Request, res: Response) => {
 
     await order.save();
 
-    return res.status(201).json({
+    return res.status(StatusCodes.CREATED).json({
         message: "Pomyślnie utworzono zamówienie",
         order
     })
@@ -163,7 +164,7 @@ export const UpdateOrderStatus = async (req: Request, res: Response) => {
 
     await order.save();
 
-    return res.status(200).json({
+    return res.status(StatusCodes.OK).json({
         message: "Pomyślnie zmieniono status zamówienia.",
         order
     })

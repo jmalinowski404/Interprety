@@ -5,6 +5,7 @@ import { Order } from "../models/Order";
 import { OrderStatus } from "../models/OrderStatus";
 import { OpinionType } from "../types/Opinion";
 import { ApiError } from "../utils/ApiError";
+import { StatusCodes } from "http-status-codes";
 
 const OPINION_ALLOWED_STATUSES = ["ZREALIZOWANE", "ANULOWANE"];
 
@@ -71,7 +72,7 @@ export const CreateOpinion = async (req: Request, res: Response) => {
         throw err;
     }
 
-    return res.status(201).json({
+    return res.status(StatusCodes.CREATED).json({
         message: "Pomyślnie dodano opinię.",
         opinion: toResponse(opinion),
     });
@@ -86,5 +87,5 @@ export const GetOpinion = async (req: Request, res: Response) => {
         throw ApiError.notFound(`Zamówienie o ID ${order.id} nie ma jeszcze opinii.`);
     }
 
-    return res.status(200).json(toResponse(opinion));
+    return res.status(StatusCodes.OK).json(toResponse(opinion));
 };

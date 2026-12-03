@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, test } from "vitest";
 import app from "../app";
 import { Product } from "../models/Product";
 import { authHeader, createCategory, setupTestDb } from "./helpers";
+import { StatusCodes } from "http-status-codes";
 
 setupTestDb();
 
@@ -38,7 +39,7 @@ describe("POST /api/init – JSON", () => {
     test("200 i liczba dodanych produktów (tablica).", async () => {
         const res = await init(products());
 
-        expect(res.status).toBe(200);
+        expect(res.status).toBe(StatusCodes.OK);
         expect(res.body).toEqual({ message: "Pomyślnie zainicjalizowano produkty.", inserted: 3 });
 
         const list = await request(app).get("/api/products");
@@ -50,7 +51,7 @@ describe("POST /api/init – JSON", () => {
     test("200 dla obiektu z polem products.", async () => {
         const res = await init({ products: products() });
 
-        expect(res.status).toBe(200);
+        expect(res.status).toBe(StatusCodes.OK);
         expect(res.body.inserted).toBe(3);
     });
 
@@ -60,7 +61,7 @@ describe("POST /api/init – JSON", () => {
 
         const res = await init(data);
 
-        expect(res.status).toBe(422);
+        expect(res.status).toBe(StatusCodes.UNPROCESSABLE_ENTITY);
         expect(res.body.errors).toEqual([{ field: "[1].price", message: "Cena produktu musi być większa od 0." }]);
         expect(await Product.countDocuments()).toBe(0);
     });
@@ -70,7 +71,7 @@ describe("POST /api/init – JSON", () => {
 
         const res = await init(data);
 
-        expect(res.status).toBe(422);
+        expect(res.status).toBe(StatusCodes.UNPROCESSABLE_ENTITY);
         expect(res.body.detail).toContain("zduplikowane");
         expect(res.body.errors).toEqual([
             { field: "[3].name", message: 'Produkt "IPHONE 18" występuje w pliku więcej niż raz (pierwsze wystąpienie: [0]).' },
@@ -84,7 +85,7 @@ describe("POST /api/init – JSON", () => {
 
         const res = await init(data);
 
-        expect(res.status).toBe(422);
+        expect(res.status).toBe(StatusCodes.UNPROCESSABLE_ENTITY);
         expect(res.body.errors).toEqual([
             { field: "[2].category", message: 'Kategoria "Telewizory" nie istnieje w bazie danych.' },
         ]);
@@ -94,19 +95,19 @@ describe("POST /api/init – JSON", () => {
     test("422 dla pustej tablicy.", async () => {
         const res = await init([]);
 
-        expect(res.status).toBe(422);
+        expect(res.status).toBe(StatusCodes.UNPROCESSABLE_ENTITY);
         expect(await Product.countDocuments()).toBe(0);
     });
 
     test("409 gdy w bazie są już produkty.", async () => {
-        expect((await init(products())).status).toBe(200);
+        expect((await init(products())).status).toBe(StatusCodes.OK);
 
         const res = await init([
             { name: "Nowy", description: "Zupełnie nowy produkt.", price: 10, weight: 1, category: "Telefony" },
         ]);
 
-        expect(res.status).toBe(409);
-        expect(res.body).toMatchObject({ status: 409, type: "/problems/already-initialized" });
+        expect(res.status).toBe(StatusCodes.CONFLICT);
+        expect(res.body).toMatchObject({ status: StatusCodes.CONFLICT, type: "/problems/already-initialized" });
         expect(await Product.countDocuments()).toBe(3);
     });
 });
@@ -115,7 +116,7 @@ describe("POST /api/init – CSV", () => {
     test("200 i poprawne wartości liczbowe oraz pola w cudzysłowach.", async () => {
         const res = await initCsv(csv);
 
-        expect(res.status).toBe(200);
+        expect(res.status).toBe(StatusCodes.OK);
         expect(res.body.inserted).toBe(2);
 
         const iphone = await Product.findOne({ name: "iPhone 18" });
@@ -125,7 +126,7 @@ describe("POST /api/init – CSV", () => {
     test("422 i brak zapisu, gdy cena nie jest liczbą.", async () => {
         const res = await initCsv(csv.replace("8999", "dużo"));
 
-        expect(res.status).toBe(422);
+        expect(res.status).toBe(StatusCodes.UNPROCESSABLE_ENTITY);
         expect(res.body.errors[0].field).toBe("[1].price");
         expect(await Product.countDocuments()).toBe(0);
     });
@@ -133,14 +134,14 @@ describe("POST /api/init – CSV", () => {
     test("422 gdy brakuje kolumny w nagłówku.", async () => {
         const res = await initCsv("name,description,price,category\nA,Opis produktu,1,Telefony");
 
-        expect(res.status).toBe(422);
+        expect(res.status).toBe(StatusCodes.UNPROCESSABLE_ENTITY);
         expect(res.body.errors).toEqual([{ field: "weight", message: "Brak kolumny w nagłówku pliku." }]);
     });
 
     test("400 dla uszkodzonego pliku CSV.", async () => {
         const res = await initCsv('name,description,price,weight,category\n"iPhone,bez zamknięcia,1,1,Telefony');
 
-        expect(res.status).toBe(400);
+        expect(res.status).toBe(StatusCodes.BAD_REQUEST);
         expect(await Product.countDocuments()).toBe(0);
     });
 });
@@ -149,14 +150,14 @@ describe("POST /api/init – dostęp i format", () => {
     test("401 bez tokenu.", async () => {
         const res = await request(app).post("/api/init").send(products());
 
-        expect(res.status).toBe(401);
+        expect(res.status).toBe(StatusCodes.UNAUTHORIZED);
         expect(await Product.countDocuments()).toBe(0);
     });
 
     test("403 dla KLIENTA.", async () => {
         const res = await init(products(), client);
 
-        expect(res.status).toBe(403);
+        expect(res.status).toBe(StatusCodes.FORBIDDEN);
         expect(await Product.countDocuments()).toBe(0);
     });
 
@@ -167,6 +168,6 @@ describe("POST /api/init – dostęp i format", () => {
             .set("Content-Type", "application/xml")
             .send("<products/>");
 
-        expect(res.status).toBe(415);
+        expect(res.status).toBe(StatusCodes.UNSUPPORTED_MEDIA_TYPE);
     });
 });

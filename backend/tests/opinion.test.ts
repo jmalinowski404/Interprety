@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, test } from "vitest";
 import app from "../app";
 import { Opinion } from "../models/Opinion";
 import { authHeader, createCategory, productData, setupTestDb } from "./helpers";
+import { StatusCodes } from "http-status-codes";
 
 setupTestDb();
 
@@ -32,14 +33,14 @@ const createOrder = async (owner = alice) => {
             phoneNumber: "+48 123 456 789",
             items: [{ product, quantity: 1 }],
         });
-    expect(res.status).toBe(201);
+    expect(res.status).toBe(StatusCodes.CREATED);
     return res.body.order._id as string;
 };
 
 const changeStatus = async (orderId: string, ...statuses: string[]) => {
     for (const status of statuses) {
         const res = await request(app).patch(`/api/orders/${orderId}/status`).set(employee).send({ status });
-        expect(res.status).toBe(200);
+        expect(res.status).toBe(StatusCodes.OK);
     }
 };
 
@@ -61,7 +62,7 @@ describe("POST /api/orders/:id/opinions", () => {
 
         const res = await postOpinion(orderId, opinion);
 
-        expect(res.status).toBe(201);
+        expect(res.status).toBe(StatusCodes.CREATED);
         expect(res.body.message).toBe("Pomyślnie dodano opinię.");
         expect(res.body.opinion).toMatchObject({ order: orderId, rating: 5, content: "Szybka wysyłka, świetny kontakt." });
         const createdAt = new Date(res.body.opinion.createdAt).getTime();
@@ -75,7 +76,7 @@ describe("POST /api/orders/:id/opinions", () => {
 
         const res = await postOpinion(orderId, { rating: 1, content: "Zamówienie anulowane bez kontaktu." });
 
-        expect(res.status).toBe(201);
+        expect(res.status).toBe(StatusCodes.CREATED);
         expect(res.body.opinion.rating).toBe(1);
     });
 
@@ -84,7 +85,7 @@ describe("POST /api/orders/:id/opinions", () => {
 
         const res = await postOpinion(orderId, { ...opinion, createdAt: "2000-01-01T00:00:00.000Z" });
 
-        expect(res.status).toBe(422);
+        expect(res.status).toBe(StatusCodes.UNPROCESSABLE_ENTITY);
         expect(await Opinion.countDocuments()).toBe(0);
     });
 
@@ -97,7 +98,7 @@ describe("POST /api/orders/:id/opinions", () => {
 
         const res = await postOpinion(orderId, opinion);
 
-        expect(res.status).toBe(409);
+        expect(res.status).toBe(StatusCodes.CONFLICT);
         expect(res.body).toMatchObject({ type: "/problems/invalid-order-status" });
         expect(res.body.detail).toContain(`Aktualny stan: ${state}.`);
         expect(await Opinion.countDocuments()).toBe(0);
@@ -105,13 +106,13 @@ describe("POST /api/orders/:id/opinions", () => {
 
     test("409 przy ponownym dodaniu opinii do tego samego zamówienia.", async () => {
         const orderId = await completedOrder();
-        expect((await postOpinion(orderId, opinion)).status).toBe(201);
+        expect((await postOpinion(orderId, opinion)).status).toBe(StatusCodes.CREATED);
 
         const res = await postOpinion(orderId, { rating: 1, content: "Druga opinia." });
 
-        expect(res.status).toBe(409);
+        expect(res.status).toBe(StatusCodes.CONFLICT);
         expect(res.body).toMatchObject({
-            status: 409,
+            status: StatusCodes.CONFLICT,
             type: "/problems/opinion-already-exists",
             detail: `Zamówienie o ID ${orderId} ma już opinię.`,
         });
@@ -133,7 +134,7 @@ describe("POST /api/orders/:id/opinions", () => {
 
         const res = await postOpinion(orderId, body);
 
-        expect(res.status).toBe(422);
+        expect(res.status).toBe(StatusCodes.UNPROCESSABLE_ENTITY);
         expect(res.headers["content-type"]).toContain("application/problem+json");
         expect(res.body.errors).toEqual([{ field, message }]);
         expect(await Opinion.countDocuments()).toBe(0);
@@ -142,13 +143,13 @@ describe("POST /api/orders/:id/opinions", () => {
     test("400 dla niepoprawnego ID zamówienia.", async () => {
         const res = await postOpinion("abc", opinion);
 
-        expect(res.status).toBe(400);
+        expect(res.status).toBe(StatusCodes.BAD_REQUEST);
     });
 
     test("404 dla nieistniejącego zamówienia.", async () => {
         const res = await postOpinion(new mongoose.Types.ObjectId().toString(), opinion);
 
-        expect(res.status).toBe(404);
+        expect(res.status).toBe(StatusCodes.NOT_FOUND);
     });
 
     test("401 bez tokenu.", async () => {
@@ -156,7 +157,7 @@ describe("POST /api/orders/:id/opinions", () => {
 
         const res = await request(app).post(`/api/orders/${orderId}/opinions`).send(opinion);
 
-        expect(res.status).toBe(401);
+        expect(res.status).toBe(StatusCodes.UNAUTHORIZED);
     });
 
     test("403 gdy opinię dodaje inny klient niż składający zamówienie.", async () => {
@@ -164,7 +165,7 @@ describe("POST /api/orders/:id/opinions", () => {
 
         const res = await postOpinion(orderId, opinion, bob);
 
-        expect(res.status).toBe(403);
+        expect(res.status).toBe(StatusCodes.FORBIDDEN);
         expect(await Opinion.countDocuments()).toBe(0);
     });
 
@@ -173,7 +174,7 @@ describe("POST /api/orders/:id/opinions", () => {
 
         const res = await postOpinion(orderId, opinion, employee);
 
-        expect(res.status).toBe(403);
+        expect(res.status).toBe(StatusCodes.FORBIDDEN);
     });
 });
 
@@ -185,7 +186,7 @@ describe("GET /api/orders/:id/opinions", () => {
         for (const headers of [alice, employee]) {
             const res = await request(app).get(`/api/orders/${orderId}/opinions`).set(headers);
 
-            expect(res.status).toBe(200);
+            expect(res.status).toBe(StatusCodes.OK);
             expect(res.body).toEqual(created.body.opinion);
         }
     });
@@ -209,7 +210,7 @@ describe("GET /api/orders/:id/opinions", () => {
 
         const res = await request(app).get(`/api/orders/${orderId}/opinions`).set(bob);
 
-        expect(res.status).toBe(403);
+        expect(res.status).toBe(StatusCodes.FORBIDDEN);
         expect(res.body.content).toBeUndefined();
     });
 
@@ -218,7 +219,7 @@ describe("GET /api/orders/:id/opinions", () => {
 
         const res = await request(app).get(`/api/orders/${orderId}/opinions`).set(alice);
 
-        expect(res.status).toBe(404);
+        expect(res.status).toBe(StatusCodes.NOT_FOUND);
         expect(res.body.detail).toBe(`Zamówienie o ID ${orderId} nie ma jeszcze opinii.`);
     });
 
@@ -227,6 +228,6 @@ describe("GET /api/orders/:id/opinions", () => {
 
         const res = await request(app).get(`/api/orders/${orderId}/opinions`);
 
-        expect(res.status).toBe(401);
+        expect(res.status).toBe(StatusCodes.UNAUTHORIZED);
     });
 });

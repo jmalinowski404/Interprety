@@ -1,4 +1,5 @@
 import type { ZodError } from "zod";
+import { StatusCodes } from "http-status-codes";
 
 export type FieldError = {
     field: string;
@@ -32,7 +33,7 @@ export class ApiError extends Error {
 
     static badRequest(detail: string) {
         return new ApiError({
-            status: 400,
+            status: StatusCodes.BAD_REQUEST,
             title: "Nieprawidłowe żądanie.",
             detail,
             type: "/problems/bad-request"
@@ -41,7 +42,7 @@ export class ApiError extends Error {
 
     static unauthorized(detail = "Brak poprawnego uwierzytelnienia.") {
         return new ApiError({
-            status: 401,
+            status: StatusCodes.UNAUTHORIZED,
             title: "Brak uwierzytelnienia.",
             detail,
             type: "/problems/unauthorized"
@@ -50,7 +51,7 @@ export class ApiError extends Error {
 
     static forbidden(detail = "Brak uprawnień do wykonania tej operacji.") {
         return new ApiError({
-            status: 403,
+            status: StatusCodes.FORBIDDEN,
             title: "Brak uprawnień.",
             detail,
             type: "/problems/forbidden"
@@ -59,7 +60,7 @@ export class ApiError extends Error {
 
     static notFound(detail: string) {
         return new ApiError({
-            status: 404,
+            status: StatusCodes.NOT_FOUND,
             title: "Nie znaleziono zasobu.",
             detail,
             type: "/problems/not-found"
@@ -68,7 +69,7 @@ export class ApiError extends Error {
 
     static conflict(detail: string, type = "/problems/conflict") {
         return new ApiError({
-            status: 409,
+            status: StatusCodes.CONFLICT,
             title: "Konflikt ze stanem zasobu.",
             detail,
             type
@@ -77,7 +78,7 @@ export class ApiError extends Error {
 
     static unprocessable(detail: string, errors?: FieldError[]) {
         return new ApiError({
-            status: 422,
+            status: StatusCodes.UNPROCESSABLE_ENTITY,
             title: "Błędne dane wejściowe.",
             detail,
             type: "/problems/validation-error",
@@ -97,7 +98,7 @@ export class ApiError extends Error {
 
     static internal(detail = "Wystąpił nieoczekiwany błąd serwera podczas przetwarzania żądania.") {
         return new ApiError({
-            status: 500,
+            status: StatusCodes.INTERNAL_SERVER_ERROR,
             title: "Wewnętrzny błąd serwera.",
             detail,
             type: "/problems/internal"

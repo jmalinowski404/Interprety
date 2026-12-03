@@ -9,11 +9,12 @@ import { ApiError } from "../utils/ApiError";
 import OpenAI from "openai";
 import { SYSTEM_PROMPT } from "../utils/Prompt";
 import { Category } from "../models/Category";
+import { StatusCodes } from "http-status-codes";
 
 export const GetProducts = async (req: Request, res: Response) => {
   const result = await Product.find();
 
-  return res.status(200).json(result);
+  return res.status(StatusCodes.OK).json(result);
 };
 
 export const GetProductById = async (req: Request, res: Response) => {
@@ -31,7 +32,7 @@ export const GetProductById = async (req: Request, res: Response) => {
     throw ApiError.notFound(`Produkt o ID ${id} nie istnieje w bazie danych.`);
   }
 
-  return res.status(200).json(result);
+  return res.status(StatusCodes.OK).json(result);
 };
 
 export const CreateProduct = async (req: Request, res: Response) => {
@@ -50,7 +51,7 @@ export const CreateProduct = async (req: Request, res: Response) => {
 
   await product.save();
 
-  return res.status(201).json({
+  return res.status(StatusCodes.CREATED).json({
     message: "Pomyślnie utworzono produkt",
     product,
   });
@@ -87,7 +88,7 @@ export const UpdateProduct = async (req: Request, res: Response) => {
     throw ApiError.notFound(`Produkt o ID ${id} nie istnieje w bazie danych.`);
   }
 
-  return res.status(200).json({
+  return res.status(StatusCodes.OK).json({
     message: "Pomyślnie zaktualizowano produkt",
     product,
   });
@@ -138,5 +139,5 @@ export const CreateSEODescription = async (req: Request, res: Response) => {
     throw new ApiError({ status: 502, title: "Błąd usługi zewnętrznej.", detail: "Model zwrócił odpowiedź w niepoprawnym formacie.", type: "/problems/bad-gateway" });
   }
 
-  return res.status(200).json({ id, text })
+  return res.status(StatusCodes.OK).json({ id, text })
 }
