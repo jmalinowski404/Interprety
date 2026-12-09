@@ -1,5 +1,6 @@
 import "dotenv/config";
 import express, { NextFunction, Request, Response } from "express";
+import cors from "cors";
 
 import { ApiError } from "./utils/ApiError";
 
@@ -19,6 +20,8 @@ import authRoutes from "./routes/authRoutes";
 import initRoutes from "./routes/initRoutes";
 
 const app = express();
+
+app.use(cors({ origin: process.env.CORS_ORIGIN }));
 
 app.use(express.json({ limit: "5mb" }));
 
