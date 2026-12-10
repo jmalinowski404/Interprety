@@ -1,0 +1,50 @@
+import { API_URL, NO_RESPONSE } from './config';
+
+export type FieldError = { field: string; message: string };
+
+export class ApiError extends Error {
+    constructor(
+        public status: number,
+        public detail: string,
+        public errors: FieldError[] = []
+    ) {
+        super(detail);
+    }
+}
+
+const TOKEN_KEY = 'token';
+
+export const getToken = () => localStorage.getItem(TOKEN_KEY);
+export const setToken = (token: string) => localStorage.setItem(TOKEN_KEY, token);
+export const clearToken = () => localStorage.removeItem(TOKEN_KEY);
+
+export async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
+    if (!API_URL) {
+        throw new ApiError(NO_RESPONSE, 'API URL is not defined');
+    }
+    
+    const headers = new Headers(options.headers);
+    const token = getToken();
+
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+    if (options.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+
+    let response: Response;
+    try {
+        response = await fetch(`${API_URL}${path}`, { ...options, headers });
+    } catch{
+        throw new ApiError(NO_RESPONSE, 'Nie można połączyć się z serwerem. Sprawdź połączenie z internetem.');
+    }
+
+    if (response.ok) {
+        return (await response.json()) as T;
+    }
+
+    const problem = await response.json().catch(() => null);
+
+    throw new ApiError(
+        response.status,
+        problem?.detail ?? 'Wystąpił nieznany błąd.',
+        problem?.errors ?? []
+    );
+}
