@@ -18,9 +18,14 @@ export const getToken = () => localStorage.getItem(TOKEN_KEY);
 export const setToken = (token: string) => localStorage.setItem(TOKEN_KEY, token);
 export const clearToken = () => localStorage.removeItem(TOKEN_KEY);
 
+let unauthorizedHandler: (() => void) | null = null;
+export const setUnauthorizedHandler = (handler: () => void) => {
+    unauthorizedHandler = handler;
+};
+
 export async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
     if (!API_URL) {
-        throw new ApiError(NO_RESPONSE, 'API URL is not defined');
+        throw new ApiError(NO_RESPONSE, 'URL API nie jest zdefiniowany');
     }
     
     const headers = new Headers(options.headers);
@@ -42,6 +47,10 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
 
     const problem = await response.json().catch(() => null);
 
+    if (response.status === 401 && token && unauthorizedHandler) {
+        unauthorizedHandler();
+    }
+    
     throw new ApiError(
         response.status,
         problem?.detail ?? 'Wystąpił nieznany błąd.',

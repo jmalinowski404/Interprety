@@ -1,11 +1,51 @@
-<script setup lang="ts"></script>
+<script setup lang="ts">
+import { useRouter } from 'vue-router';
+import { useAuthStore } from './stores/auth';
+
+  const auth = useAuthStore();
+  const router = useRouter();
+
+  function logout() {
+    auth.logout();
+    router.push({ name: 'login' });
+  }
+</script>
 
 <template>
-  <h1>You did it!</h1>
-  <p>
-    Visit <a href="https://vuejs.org/" target="_blank" rel="noopener">vuejs.org</a> to read the
-    documentation
-  </p>
-</template>
+  <nav class="navbar navbar-expand-md navbar-dark bg-dark">
+    <div class="container">
+      <RouterLink class="navbar-brand" to="/">Sklep</RouterLink>
+      <button
+        class="navbar-toggler"
+        type="button"
+        data-bs-toggle="collapse"
+        data-bs-target="#menu"
+        aria-controls="menu"
+        aria-expanded="false"
+        aria-label="Przełącz menu"
+      >
+        <span class="navbar-toggler-icon"></span>
+      </button>
 
-<style scoped></style>
+      <div id="menu" class="collapse navbar-collapse">
+        <ul class="navbar-nav me-auto">
+          <li class="nav-item">
+            <RouterLink class="nav-link" to="/">Produkty</RouterLink>
+          </li>
+        </ul>
+
+        <div class="d-flex align-items-center gap-2 text-light">
+          <template v-if="auth.isLoggedIn">
+            <span>{{ auth.user?.login }} ({{ auth.role }})</span>
+            <button class="btn btn-outline-light btn-sm" @click="logout">Wyloguj</button>
+          </template>
+          <RouterLink v-else class="btn btn-outline-light btn-sm" to="/login">Zaloguj</RouterLink>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container py-4">
+    <RouterView />
+  </main>
+</template>
