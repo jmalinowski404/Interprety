@@ -15,6 +15,11 @@ const router = createRouter({
     { path: '/', name: "products", component: () => import('../views/ProductsView.vue') },
     { path: '/login', name: "login", component: () => import('../views/LoginView.vue') },
     { path: '/:pathMatch(.*)*', redirect: '/' },
+    { path: "/cart",
+      name: "cart",
+      component: () => import("../views/CartView.vue"),
+      meta: { requiresAuth: true, roles: ["KLIENT"] },
+    },
   ],
 });
 
