@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router';
 import { useAuthStore } from './stores/auth';
+import { useCartStore } from './stores/cart';
 
   const auth = useAuthStore();
   const router = useRouter();
+  const cart = useCartStore();
 
   function logout() {
     auth.logout();
@@ -31,6 +33,9 @@ import { useAuthStore } from './stores/auth';
         <ul class="navbar-nav me-auto">
           <li class="nav-item">
             <RouterLink class="nav-link" to="/">Produkty</RouterLink>
+          </li>
+          <li v-if="auth.isClient" class="nav-item">
+            <span class="nav-link">Koszyk <span class="badge text-bg-secondary">{{ cart.totalCount }}</span></span>
           </li>
         </ul>
 
