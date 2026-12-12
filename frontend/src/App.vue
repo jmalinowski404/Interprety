@@ -39,6 +39,9 @@ import { useCartStore } from './stores/cart';
               Koszyk <span class="badge text-bg-secondary">{{ cart.totalCount }}</span>
             </RouterLink>
           </li>
+          <li v-if="auth.isLoggedIn" class="nav-item">
+            <RouterLink class="nav-link" to="/orders">Zamówienia</RouterLink>
+          </li>
         </ul>
 
         <div class="d-flex align-items-center gap-2 text-light">
