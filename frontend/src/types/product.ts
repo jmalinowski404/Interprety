@@ -11,3 +11,11 @@ export interface Product {
     weight: number;
     category: string;
 }
+
+export interface ProductPayload {
+  name: string;
+  description: string;
+  price: number;
+  weight: number;
+  category: string;
+}

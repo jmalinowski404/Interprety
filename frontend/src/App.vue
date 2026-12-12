@@ -34,6 +34,9 @@ import { useCartStore } from './stores/cart';
           <li class="nav-item">
             <RouterLink class="nav-link" to="/">Produkty</RouterLink>
           </li>
+          <li v-if="auth.isWorker" class="nav-item">
+            <RouterLink class="nav-link" to="/manage/products">Zarządzanie produktami</RouterLink>
+          </li>
           <li v-if="auth.isClient" class="nav-item">
             <RouterLink class="nav-link" to="/cart">
               Koszyk <span class="badge text-bg-secondary">{{ cart.totalCount }}</span>
